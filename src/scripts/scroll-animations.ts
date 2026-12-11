@@ -1,9 +1,9 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-export function initSiteScroll(header: HTMLElement, backToTop: HTMLElement) {
+export function initSiteScroll(header: HTMLElement, backToTop: HTMLElement, footer: HTMLElement | null) {
   let previousScroll = window.scrollY;
-  const stopFooterBounce = initFooterBounce();
+  const stopFooterBounce = footer ? initFooterBounce(footer) : undefined;
 
   function updateScroll() {
     const scroll = window.scrollY;
@@ -20,19 +20,21 @@ export function initSiteScroll(header: HTMLElement, backToTop: HTMLElement) {
   window.addEventListener('scroll', updateScroll, { passive: true });
   return () => {
     window.removeEventListener('scroll', updateScroll);
-    stopFooterBounce();
+    stopFooterBounce?.();
   };
 }
 
-function initFooterBounce() {
+function initFooterBounce(footer: HTMLElement) {
   const desktop = gsap.matchMedia();
 
   desktop.add('(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
     const root = document.documentElement;
     const events = new AbortController();
     const bounce = { distance: 0 };
+    const holdScreens = 0.5;
     const initialDistance = 64;
     const maxDistance = 128;
+    let wheelTravel = 0;
     let target = 0;
     let returnTimer: number | undefined;
     let tween: gsap.core.Tween | undefined;
@@ -45,6 +47,7 @@ function initFooterBounce() {
       window.clearTimeout(returnTimer);
       returnTimer = undefined;
       tween?.kill();
+      wheelTravel = 0;
       target = bounce.distance = 0;
       root.removeAttribute('data-footer-bounce');
       root.style.removeProperty('--footer-bounce-offset');
@@ -61,7 +64,22 @@ function initFooterBounce() {
     function release() {
       returnTimer = undefined;
       tween?.kill();
-      tween = gsap.to(bounce, { distance: 0, duration: 0.52, ease: 'power3.out', onUpdate: paint, onComplete: reset });
+      tween = gsap.to(bounce, {
+        distance: 0,
+        duration: 0.52,
+        ease: 'power3.out',
+        onUpdate: paint,
+        onComplete: () => {
+          reset();
+          if (document.querySelector('dialog[open]')) return;
+          // Return to the footer's reveal position if its content extends below the viewport.
+          const revealTop = Math.max(0, root.clientHeight - footer.offsetHeight);
+          const distanceToStart = revealTop - footer.getBoundingClientRect().top;
+          if (distanceToStart > 1) {
+            window.scrollTo({ top: window.scrollY - distanceToStart, behavior: 'smooth' });
+          }
+        },
+      });
     }
 
     function handleWheel(event: WheelEvent) {
@@ -74,6 +92,12 @@ function initFooterBounce() {
       if (event.cancelable) event.preventDefault();
       const unit = deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
       const pixels = deltaY * (deltaMode === WheelEvent.DOM_DELTA_PAGE ? root.clientHeight : unit);
+      const holdDistance = root.clientHeight * holdScreens;
+      if (wheelTravel <= holdDistance) {
+        wheelTravel += pixels;
+        if (wheelTravel <= holdDistance) return;
+      }
+
       if (bounce.distance === 0) {
         target = initialDistance;
       } else {
@@ -94,7 +118,7 @@ function initFooterBounce() {
 
     window.addEventListener('wheel', handleWheel, { passive: false, signal: events.signal });
     window.addEventListener('scroll', () => {
-      if (root.hasAttribute('data-footer-bounce') && !isAtBottom()) reset();
+      if (wheelTravel > 0 && !isAtBottom()) reset();
     }, { passive: true, signal: events.signal });
     window.addEventListener('resize', reset, { signal: events.signal });
     document.addEventListener('astro:before-preparation', reset, { signal: events.signal });

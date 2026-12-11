@@ -1,0 +1,67 @@
+---
+import splashGif from '../assets/imgs/splash-loading.gif?url';
+import splashWebP from '../assets/imgs/splash-loading.webp?url';
+import splashWebPHd from '../assets/imgs/splash-loading-hd.webp?url';
+---
+
+<div class="site-splash" data-site-splash aria-hidden="true">
+  <picture class="site-splash__picture">
+    <source type="image/webp" media="(min-width: 1920px), (min-width: 768px) and (min-resolution: 1.5dppx)" data-srcset={splashWebPHd} />
+    <source type="image/webp" data-srcset={splashWebP} />
+    <img data-src={splashGif} width="1600" height="900" alt="" />
+  </picture>
+</div>
+
+<script is:inline>
+  if (document.readyState === 'loading' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const root = document.documentElement;
+    const splash = document.querySelector('[data-site-splash]');
+    root.setAttribute('data-splash-loading', '');
+
+    for (const source of splash.querySelectorAll('source')) {
+      source.srcset = source.dataset.srcset;
+    }
+    const image = splash.querySelector('img');
+    image.src = image.dataset.src;
+
+    // Release the splash even if the route script fails to initialize.
+    window.setTimeout(() => root.removeAttribute('data-splash-loading'), 15000);
+  }
+</script>
+
+<style>
+  :global(html[data-splash-loading]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+    background-color: var(--primary-container);
+  }
+
+  :global(html[data-splash-loading]:not([data-route-slide='in']) body > :is(.skip-link, .site-header, main, .site-footer, .back-to-top)) {
+    visibility: hidden;
+  }
+
+  .site-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 12;
+    display: none;
+    place-items: center;
+    overflow: hidden;
+    background-color: var(--primary-container);
+  }
+
+  :global(html[data-splash-loading]) .site-splash {
+    display: grid;
+  }
+
+  .site-splash__picture {
+    display: block;
+    inline-size: min(clamp(240px, 41.6667vw, 800px), calc(100% - 24px), 150dvh);
+    transform: translateX(calc(50vw + 50%));
+  }
+
+  .site-splash__picture img {
+    inline-size: 100%;
+    block-size: auto;
+  }
+</style>

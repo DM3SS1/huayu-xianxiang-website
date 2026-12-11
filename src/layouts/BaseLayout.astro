@@ -4,6 +4,7 @@ import BackToTop from '../components/BackToTop.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteMessageForm from '../components/SiteMessageForm.astro';
+import SiteSplash from '../components/SiteSplash.astro';
 import 'material-symbols/outlined.css';
 import '../styles/global.css';
 
@@ -23,9 +24,28 @@ const { title, description } = Astro.props;
     <meta name="theme-color" content="#E1E3FB" media="(max-width: 767px), (hover: none) and (pointer: coarse)" />
     {description && <meta name="description" content={description} />}
     <title>{title}｜华羽先翔</title>
+    <script is:inline>
+      if (document.readyState === 'loading' && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+        history.scrollRestoration = 'manual';
+
+        // Reset the coordinates that Astro's client router reads on startup.
+        const url = new URL(location.href);
+        url.hash = '';
+        const state = history.state;
+        history.replaceState(state ? { ...state, scrollX: 0, scrollY: 0 } : state, '', url);
+
+        const scrollToTop = () => window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+        scrollToTop();
+        window.addEventListener('pageshow', () => {
+          scrollToTop();
+          requestAnimationFrame(scrollToTop);
+        }, { once: true });
+      }
+    </script>
     <ClientRouter fallback="swap" />
   </head>
   <body id="top">
+    <SiteSplash />
     <a class="skip-link" href="#main-content">跳转到主要内容</a>
     <SiteHeader />
     <main id="main-content" tabindex="-1">
@@ -61,7 +81,7 @@ const { title, description } = Astro.props;
     const footer = document.querySelector<HTMLElement>('[data-site-footer]');
     const main = document.querySelector<HTMLElement>('#main-content');
     const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (header && backToTop) stopSiteScroll = initSiteScroll(header, backToTop);
+    if (header && backToTop) stopSiteScroll = initSiteScroll(header, backToTop, footer);
     stopMessageScroll = messageSection && footer ? initMessageSectionScroll(messageSection, footer) : undefined;
     stopBrowserTheme = main && themeColor ? initBrowserTheme(main, themeColor) : undefined;
   });
