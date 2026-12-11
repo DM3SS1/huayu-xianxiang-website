@@ -1,0 +1,29 @@
+---
+import HuayuLogo from '../assets/imgs/huayu-logo.svg';
+
+const home = import.meta.env.BASE_URL;
+const isHome = Astro.url.pathname.replace(/\/$/, '') === home.replace(/\/$/, '');
+---
+
+<a
+  class="site-header__brand"
+  href={isHome ? '#top' : home}
+  aria-label={isHome ? '华羽先翔，返回顶部' : undefined}
+  aria-current={isHome ? 'page' : undefined}
+  data-route-link={isHome ? undefined : true}
+>
+  <HuayuLogo role="img" aria-label="华羽先翔" />
+</a>
+
+<style>
+  .site-header__brand {
+    min-width: 0;
+  }
+
+  .site-header__brand :global(svg) {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: var(--header-logo-height);
+  }
+</style>

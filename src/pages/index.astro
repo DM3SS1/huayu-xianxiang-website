@@ -1,0 +1,151 @@
+---
+import HomeHero from '../components/HomeHero.astro';
+import HomeFlightRoute from '../components/HomeFlightRoute.astro';
+import ViewportSection from '../components/ViewportSection.astro';
+import { homeFlightRoutes } from '../config/home-flight-routes';
+import { sitePages } from '../config/site-pages';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title={sitePages.home.title}>
+  <HomeHero />
+  <section class="home-intro" data-home-intro aria-labelledby="home-intro-title">
+    {[false, true].map((overShadow) => (
+      <div
+        class:list={['home-intro__copy', { 'home-intro__copy--over-shadow': overShadow }]}
+        aria-hidden={overShadow ? 'true' : undefined}
+      >
+        <h2 class="home-intro__title" id={overShadow ? undefined : 'home-intro-title'}>告别拥堵，空中速达</h2>
+        <p class="home-intro__description">打破地面路网限制，以低空航线连接城市起降点，重塑城际通勤效率</p>
+      </div>
+    ))}
+  </section>
+  <section class="home-flight-scene" data-home-flight-scene aria-label="航线预览">
+    <div class="home-flight-scene__stage" data-home-flight-scene-stage>
+      {homeFlightRoutes.map((flightRoute) => <HomeFlightRoute flightRoute={flightRoute} />)}
+      <div
+        class="home-flight-scene__progress"
+        data-home-flight-progress
+        role="progressbar"
+        aria-label="航线预览滚动进度"
+        aria-valuenow="0"
+      ></div>
+    </div>
+  </section>
+  <ViewportSection />
+  <ViewportSection />
+</BaseLayout>
+
+<style>
+  .home-flight-scene {
+    --home-showcase-viewport-height: max(100dvh, var(--page-section-min-height));
+
+    background-color: var(--surface);
+  }
+
+  .home-flight-scene[data-home-flight-scene-ready]::after {
+    display: block;
+    height: calc(var(--home-flight-route-count) * 200dvh);
+    content: '';
+  }
+
+  [data-home-flight-scene-ready] > .home-flight-scene__stage {
+    position: sticky;
+    inset-block-start: 0;
+    display: grid;
+    overflow: clip;
+  }
+
+  [data-home-flight-scene-ready] > .home-flight-scene__stage > :global([data-home-showcase]) {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .home-flight-scene__progress {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: var(--flight-progress-center);
+    inset-inline-start: calc(var(--flight-progress-phone-left) - 32px);
+    display: none;
+    inline-size: 4px;
+    block-size: min(144px, 45dvh);
+    border-radius: 2px;
+    translate: -100% -50%;
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
+    pointer-events: none;
+  }
+
+  [data-home-flight-scene-ready] .home-flight-scene__progress {
+    display: block;
+  }
+
+  .home-flight-scene__progress::before {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: calc(var(--flight-progress, 0) * 100%);
+    border-radius: inherit;
+    background: var(--primary);
+    content: '';
+  }
+
+  .home-intro {
+    --home-intro-reveal-progress: 1;
+
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    opacity: var(--home-intro-reveal-progress);
+  }
+
+  .home-intro__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(1rem, 1.67vw, 2rem);
+    padding-block: clamp(3.5rem, 7.5vw, 10rem) clamp(2rem, 2.92vw, 3.5rem);
+    padding-inline: var(--shell-gutter);
+    text-align: center;
+  }
+
+  .home-intro__copy > * {
+    translate: 0 calc(32px * (1 - var(--home-intro-reveal-progress)));
+  }
+
+  .home-intro__title {
+    margin: 0;
+    color: var(--primary);
+    font-size: clamp(2rem, 8vw, 6rem);;
+    font-weight: 700;
+    line-height: calc(64 / 57);
+  }
+
+  .home-intro__description {
+    align-self: stretch;
+    /* opacity: 0.75; */
+    color: var(--blk-2);
+    font-size: clamp(1rem, calc(0.875rem + 0.522vw), 1.5rem);
+    line-height: calc(32 / 24);
+  }
+
+  .home-intro__copy--over-shadow {
+    --shadow-spread: var(--home-hero-blue-shadow-size);
+    --shadow-corner-radius: calc(var(--home-hero-bottom-radius) + var(--shadow-spread));
+
+    position: absolute;
+    inset: 0;
+    clip-path: inset(
+      calc(-1 * var(--home-hero-bottom-radius))
+      calc(-1 * var(--shadow-spread))
+      calc(100% - 2 * var(--shadow-spread))
+      calc(-1 * var(--shadow-spread))
+      round 0 0 var(--shadow-corner-radius) var(--shadow-corner-radius)
+    );
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .home-intro__copy--over-shadow :is(.home-intro__title, .home-intro__description) {
+    color: #EAE3B9;
+  }
+
+</style>

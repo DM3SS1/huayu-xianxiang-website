@@ -1,0 +1,464 @@
+---
+import { sitePages } from '../config/site-pages';
+import footerLogo from '../assets/imgs/footer/footer-huayu-logo.svg?url';
+import wechatLogo from '../assets/imgs/footer/wechat-logo.svg?url';
+import wechatQr from '../assets/imgs/footer/wechat-qr.png';
+import douyinLogo from '../assets/imgs/footer/douyin-logo.svg?url';
+import douyinQr from '../assets/imgs/footer/douyin-qr.png';
+import channelsLogo from '../assets/imgs/footer/shipinhao-logo.svg?url';
+import channelsQr from '../assets/imgs/footer/shipinhao-qr.png';
+import rednoteLogo from '../assets/imgs/footer/rednote-logo.svg?url';
+import rednoteQr from '../assets/imgs/footer/rednote-qr.png';
+import bilibiliLogo from '../assets/imgs/footer/bilibili-logo.svg?url';
+import bilibiliQr from '../assets/imgs/footer/bilibili-qr.png';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const currentPath = Astro.url.pathname.replace(/\/$/, '');
+const companyName = '长沙华羽先翔航空科技有限公司';
+const productTitle = '鸿鹄系列 eVTOL';
+const socialPlatforms = [
+  { id: 'wechat', name: '微信公众号', logo: wechatLogo, logoSize: 24, qr: wechatQr },
+  { id: 'douyin', name: '抖音', logo: douyinLogo, logoSize: 20, qr: douyinQr },
+  { id: 'channels', name: '视频号', logo: channelsLogo, logoSize: 20, qr: channelsQr },
+  { id: 'rednote', name: '小红书', logo: rednoteLogo, logoSize: 24, qr: rednoteQr },
+  { id: 'bilibili', name: 'bilibili', logo: bilibiliLogo, logoSize: 24, qr: bilibiliQr },
+];
+const contactGroups = [
+  {
+    label: '地址',
+    icon: 'location_on',
+    entries: ['长沙市岳麓西大道1698号麓谷科技创新创业园C栋1楼西北侧、1楼西南侧', '陕西省西安市雁塔区锦业一路58号嘉昱大厦A座16层'],
+  },
+  { label: '技术交流', icon: 'mail', entries: ['zhaoxianhang@huayuxx.com'] },
+  { label: '商务对接', icon: 'mail', entries: ['xuelei@huayuxx.com', 'zhangxiaocong@huayuxx.com', 'yangsm@huayuxx.com'] },
+  { label: '人事招聘', icon: 'mail', entries: ['hr@huayuxx.com'] },
+];
+---
+
+<footer class="site-footer" data-site-footer>
+  <div class="site-footer__inner">
+    <div class="site-footer__company">
+      <h2>{companyName}</h2>
+      <p>以科技重构飞行，以飞行连接世界。</p>
+
+      <div class="site-footer__social" role="radiogroup" aria-label="官方社交平台二维码">
+        {socialPlatforms.map(({ id, name, logo, logoSize, qr }, index) => (
+          <label class="site-footer__social-option">
+            <input type="radio" name="footer-social" value={id} checked={index === 0} aria-label={name} />
+            <img class="site-footer__social-icon" src={logo} width={logoSize} height={logoSize} alt="" loading="lazy" />
+            <img class="site-footer__social-qr" src={qr.src} width={qr.width} height={qr.height} alt={`${name}二维码`} loading="lazy" />
+            <span class="site-footer__social-caption" aria-hidden="true">{name}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+
+    <nav class="site-footer__nav" aria-label="页脚导航">
+      <h2 class="site-footer__heading">导航</h2>
+      <ul class="site-footer__links">
+        {Object.values(sitePages).map(({ path, title }) => {
+          const href = `${base}${path}`;
+          return (
+            <li>
+              <a class="link-underline" href={href} aria-current={href.replace(/\/$/, '') === currentPath ? 'page' : undefined} data-route-link>
+                {path === sitePages.honghu.path ? productTitle : title}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+
+    <nav class="site-footer__products" aria-label="页脚产品">
+      <h2 class="site-footer__heading">产品</h2>
+      <ul class="site-footer__links">
+        <li><a class="link-underline" href={`${base}${sitePages.honghu.path}`} data-route-link>{productTitle}</a></li>
+      </ul>
+    </nav>
+
+    <div class="site-footer__contact">
+      <h2 class="site-footer__heading">联系我们</h2>
+      <address>
+        <dl class="site-footer__contact-groups">
+          {contactGroups.map(({ label, icon, entries }) => (
+            <div class="site-footer__contact-group">
+              <dt>{label}：</dt>
+              {entries.map((entry) => (
+                <dd>
+                  <span class="site-footer__contact-icon material-symbols-outlined" aria-hidden="true">{icon}</span>
+                  {icon === 'mail' ? <a href={`mailto:${entry}`}>{entry}</a> : <span>{entry}</span>}
+                </dd>
+              ))}
+            </div>
+          ))}
+        </dl>
+      </address>
+    </div>
+
+    <div class="site-footer__identity">
+      <a class="site-footer__brand" href={`${base}${sitePages.home.path}`} data-route-link>
+        <img src={footerLogo} width="96" height="104" alt="华羽先翔" loading="lazy" />
+      </a>
+      <small>©2024 {companyName} 版权所有</small>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const mobileFooter = window.matchMedia('(max-width: 767px)');
+  const socialHover = window.matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)');
+
+  document.addEventListener('astro:page-load', () => {
+    const footer = document.querySelector<HTMLElement>('[data-site-footer]');
+
+    footer?.querySelector('.site-footer__social')?.addEventListener('pointermove', (event) => {
+      if (!(event instanceof PointerEvent) || event.pointerType !== 'mouse' || !socialHover.matches) return;
+      if (!(event.target instanceof Element)) return;
+
+      const option = event.target.closest('.site-footer__social-option');
+      const radio = option?.querySelector<HTMLInputElement>('input[type="radio"]');
+      if (radio && !radio.checked) radio.checked = true;
+    });
+
+    footer?.addEventListener('focusin', ({ target }) => {
+      if (!mobileFooter.matches && target instanceof HTMLElement && target.matches(':focus-visible')) {
+        window.scrollTo({
+          top: document.documentElement.scrollHeight - footer.offsetHeight,
+          behavior: 'instant',
+        });
+      }
+    });
+  });
+</script>
+
+<style>
+  .site-footer {
+    position: sticky;
+    inset-block-end: min(0px, calc(100vh - var(--page-section-min-height)));
+    inset-block-end: min(0px, calc(100dvh - var(--page-section-min-height)));
+    z-index: 0;
+    flex: none;
+    height: max(0px, calc(100vh - 248px));
+    height: max(0px, calc(100dvh - 248px));
+    min-height: var(--page-section-min-height);
+    overflow-y: auto;
+    background: var(--primary-container);
+    color: var(--wht-1);
+    overflow: visible;
+  }
+
+  .site-footer::before {
+    content: "";
+    position: absolute;
+    top: -160px;
+    height: 160px;
+    width: 100%;
+    left: 0px;
+    background: var(--primary-container);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-footer {
+      /* The message panel can shrink as it reveals the footer. */
+      overflow-anchor: none;
+    }
+  }
+
+  .site-footer__inner {
+    --footer-band-height: clamp(1.25rem, 2.084vw, 2.5rem);
+    display: grid;
+    grid-template-areas:
+      'company nav products contact'
+      'identity nav products contact';
+    grid-template-columns: minmax(0, 1fr) max-content max-content 19rem;
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(2rem, 4.167vw, 5rem);
+    row-gap: clamp(2rem, 4vw, 5rem);
+    min-height: 100%;
+    padding-block: clamp(4rem, 5.0vw, 7.5rem)
+      calc(var(--footer-band-height) + clamp(1.5rem, 2.5vw, 3rem) + var(--safe-area-bottom));
+    padding-inline: max(clamp(1.25rem, 3vw, 3.5rem), var(--safe-area-inline));
+    background-color: inherit;
+    box-shadow: inset 0 calc(-1 * var(--footer-band-height)) #263590;
+  }
+
+  .site-footer__company {
+    grid-area: company;
+    min-width: 0;
+  }
+
+  .site-footer__company h2 {
+    font-size: clamp(1.25rem, 1.25vw, 1.5rem);
+    font-weight: 500;
+    line-height: 1.333;
+  }
+
+  .site-footer__company p {
+    max-width: 20.875rem;
+    margin-top: 1rem;
+    color: var(--wht-2);
+    line-height: 1.5;
+  }
+
+  .site-footer__social {
+    --social-tile: clamp(2rem, 10vw, 2.5rem);
+    --social-qr: clamp(6rem, 32vw, 7.75rem);
+    --social-qr-padding: 0.5rem;
+    --social-gap: clamp(0.375rem, 2vw, 0.75rem);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--social-gap);
+    min-height: calc(var(--social-qr) + 1.5rem);
+    margin-top: 2.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .site-footer__social-option {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--social-tile);
+    height: var(--social-tile);
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+
+  .site-footer__social-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    clip-path: inset(50%);
+  }
+
+  .site-footer__social-option:hover {
+    background: var(--wht-4);
+  }
+
+  .site-footer__social-option:has(input:focus-visible) {
+    outline: 2px solid var(--wht-1);
+    outline-offset: 3px;
+  }
+
+  .site-footer__social-option:has(input:checked) {
+    width: var(--social-qr);
+    height: var(--social-qr);
+    background: rgba(240, 239, 255, 0.35);
+  }
+
+  .site-footer__social-icon {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    pointer-events: none;
+  }
+
+  .site-footer__social-qr,
+  .site-footer__social-caption,
+  .site-footer__social-option input:checked ~ .site-footer__social-icon {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .site-footer__social-option input:checked ~ :is(.site-footer__social-qr, .site-footer__social-caption) {
+    opacity: 1;
+    visibility: visible;
+    scale: 1;
+    translate: 0;
+  }
+
+  .site-footer__social-qr {
+    position: absolute;
+    inset: var(--social-qr-padding);
+    width: calc(100% - 2 * var(--social-qr-padding));
+    aspect-ratio: 1;
+    scale: 0.9;
+    pointer-events: none;
+  }
+
+  .site-footer__social-caption {
+    position: absolute;
+    inset-block-end: 4px;
+    inset-inline-start: calc(100% + 0.5rem);
+    color: rgba(255, 255, 255, 0.55);
+    font-size: clamp(0.875rem, 2.5vw, 1rem);
+    line-height: 1.5;
+    white-space: nowrap;
+    translate: 0 4px;
+    pointer-events: none;
+  }
+
+  .site-footer__social-option:last-child .site-footer__social-caption {
+    inset-block-end: var(--social-qr-padding);
+    inset-inline: auto calc(100% + 0.5rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-footer__social-option {
+      transition:
+        width var(--scroll-control-duration) ease-out,
+        height var(--scroll-control-duration) ease-out,
+        background-color var(--scroll-control-duration) ease-out;
+    }
+
+    .site-footer__social-icon,
+    .site-footer__social-qr,
+    .site-footer__social-caption {
+      transition: opacity 160ms ease-out, visibility 160ms, scale 160ms ease-out, translate 160ms ease-out;
+    }
+
+    .site-footer__social-option input:checked ~ .site-footer__social-caption {
+      transition-delay: 80ms;
+    }
+  }
+
+  .site-footer__nav {
+    grid-area: nav;
+  }
+
+  .site-footer__products {
+    grid-area: products;
+  }
+
+  .site-footer__contact {
+    grid-area: contact;
+    min-width: 0;
+  }
+
+  .site-footer__heading {
+    margin-bottom: 1.5rem;
+    color: var(--wht-3);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+
+  .site-footer__links {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    line-height: 1.5;
+  }
+
+  .site-footer__links a {
+    display: inline-block;
+  }
+
+  .site-footer__contact address {
+    font-style: normal;
+  }
+
+  .site-footer__contact-groups,
+  .site-footer__contact-group {
+    display: grid;
+    margin: 0;
+  }
+
+  .site-footer__contact-groups {
+    gap: 1.5rem;
+  }
+
+  .site-footer__contact-group {
+    gap: 0.5rem;
+  }
+
+  .site-footer__contact-group dt {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+
+  .site-footer__contact-group dd {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.25rem;
+    margin: 0;
+    color: var(--wht-2);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .site-footer__contact-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--wht-3);
+    font-size: 20px;
+    font-variation-settings: 'FILL' 1;
+  }
+
+  .site-footer__identity {
+    grid-area: identity;
+    align-self: end;
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    color: var(--wht-3);
+  }
+
+  .site-footer__identity small {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  @media (max-width: 1120px) {
+    .site-footer__inner {
+      grid-template-areas:
+        'company company company'
+        'nav products contact'
+        'identity identity identity';
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.7fr);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .site-footer {
+      position: static;
+      height: auto;
+      overflow: visible;
+    }
+
+    .site-footer__inner {
+      min-height: 100vh;
+      min-height: 100dvh;
+      grid-template-areas:
+        'company company'
+        'nav products'
+        'contact contact'
+        'identity identity';
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2rem;
+    }
+
+
+    .site-footer__company {
+      text-align: center;
+      margin: 6vh 0px;
+    }
+
+    .site-footer__company p {
+      margin-inline: auto;
+    }
+
+    .site-footer__social {
+      justify-content: center;
+    }
+
+    .site-footer__identity {
+      text-align: center;
+      justify-items: center;
+      margin-top: 20vh;
+    }
+
+    .site-footer__heading {
+      margin-bottom: 1rem;
+    }
+  }
+</style>

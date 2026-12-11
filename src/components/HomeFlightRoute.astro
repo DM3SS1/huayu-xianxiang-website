@@ -1,0 +1,289 @@
+---
+import { Image } from 'astro:assets';
+import { mobilePhoneReferenceY, type HomeFlightRouteData } from '../config/home-flight-routes';
+
+interface Props {
+  flightRoute: HomeFlightRouteData;
+}
+
+const { title, routeMap, appPreview, origin, destination, minutes, distanceKm } = Astro.props.flightRoute;
+const appPreviewRatio = `${appPreview.width} / ${appPreview.height}`;
+
+// Coordinates are relative to the full map image, before the stage crops it.
+const mapWidth = 3628;
+const mapHeight = 2721;
+const routeCenterX = (origin.x + destination.x) / (2 * mapWidth);
+const routeCenterY = (origin.y + destination.y) / (2 * mapHeight);
+const routeDirection = Math.sign(destination.x - origin.x);
+const route = `M ${origin.x} ${origin.y}
+  C ${origin.x + 100 * routeDirection} ${origin.y - 727}
+    ${destination.x - 150 * routeDirection} ${destination.y - 482}
+    ${destination.x} ${destination.y}`;
+const revealMaskId = `flight-route-reveal-${crypto.randomUUID()}`;
+
+const pointPosition = ({ x, y }: typeof origin) =>
+  `--point-x: ${100 * x / mapWidth}%; --point-y: ${100 * y / mapHeight}%;`;
+---
+
+<section class="home-showcase" data-home-showcase aria-label={title}>
+  <div class="home-showcase__stage" data-home-showcase-stage>
+    <div
+      class="home-flight-route__layout"
+      style={{
+        '--route-center-x': routeCenterX,
+        '--route-center-y': routeCenterY,
+        '--mobile-phone-reference-y': mobilePhoneReferenceY,
+      }}
+    >
+      <div class="home-flight-route__map">
+        <Image
+          class="home-flight-route__map-image"
+          src={routeMap}
+          alt=""
+          width={1896}
+          widths={[480, 768, 1200, 1896]}
+          sizes="(max-width: 767px) min(190vw, 120dvh), (max-width: 1920px) 100vw, 1896px"
+          format="webp"
+        />
+        <div class="home-flight-route__overlay">
+          <svg class="home-flight-route__lines" viewBox={`0 0 ${mapWidth} ${mapHeight}`} aria-hidden="true">
+            <defs>
+              <!-- The reveal follows map coordinates while the visible stroke keeps its screen width. -->
+              <mask id={revealMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width={mapWidth} height={mapHeight}>
+                <path class="home-flight-route__reveal" d={route} pathLength="1" fill="none" stroke="#fff" stroke-width="31" />
+              </mask>
+            </defs>
+            <path class="home-flight-route__line" d={route} vector-effect="non-scaling-stroke" mask={`url(#${revealMaskId})`} />
+          </svg>
+          <div class="home-flight-route__point" data-home-flight-origin style={pointPosition(origin)}>
+            <span class="home-flight-route__marker home-flight-route__marker--origin" aria-hidden="true"></span>
+            <span class="home-flight-route__label">{origin.label}</span>
+          </div>
+          <div class="home-flight-route__point" data-home-flight-destination style={pointPosition(destination)}>
+            <span class="home-flight-route__marker home-flight-route__marker--destination">
+              <span>{minutes}</span><span class="home-flight-route__unit">分钟</span>
+            </span>
+            <span class="home-flight-route__label">{destination.label}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-flight-route__phone" style={`--phone-aspect-ratio: ${appPreviewRatio}`}>
+        <Image
+          src={appPreview}
+          alt={`航线 App 预览，显示${origin.label}至${destination.label}的示范路线，预计用时 ${minutes} 分钟，飞行距离 ${distanceKm} 公里。`}
+          width={452}
+          widths={[150, 300, 452, 904]}
+          sizes={`(max-width: 767px) min(62vw, calc(58dvh * ${appPreviewRatio})), (max-width: 1920px) 24vw, 452px`}
+          format="webp"
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home-showcase__stage {
+    --home-flight-route-progress: 1;
+
+    display: grid;
+    min-height: var(--home-showcase-viewport-height);
+    place-items: center;
+    overflow: clip;
+  }
+
+  .home-flight-route__layout {
+    position: relative;
+    width: min(100%, calc(var(--home-showcase-viewport-height) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    container-type: inline-size;
+  }
+
+  .home-flight-route__map {
+    position: absolute;
+    inset-block-start: -12.85%;
+    inset-inline-start: 12.23%;
+    width: 98.75%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .home-flight-route__map-image,
+  .home-flight-route__overlay,
+  .home-flight-route__lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-flight-route__map-image {
+    mask-image: radial-gradient(circle at 100% 50%, #ffffff 80%, #ffffff00 100%);
+  }
+
+    .home-flight-route__map::after {
+      content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #e1e3fb 7%, #e1e3fb00 17%, #e1e3fb00 80%, #e1e3fb 90%);
+  opacity: 1;
+  pointer-events: none;
+  }
+
+  .home-flight-route__line {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: clamp(1.5px, 0.208vw, 4px);
+    stroke-linecap: round;
+  }
+
+  .home-flight-route__reveal {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: calc(1 - var(--home-flight-route-progress));
+  }
+
+  .home-flight-route__point {
+    position: absolute;
+    inset-inline-start: var(--point-x);
+    inset-block-start: var(--point-y);
+    color: #4e5a9b;
+  }
+
+  .home-flight-route__marker {
+    display: grid;
+    place-content: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% -50%;
+  }
+
+  .home-flight-route__marker--origin {
+    width: clamp(9px, 1.25vw, 24px);
+    background-color: var(--secondary);
+  }
+
+  .home-flight-route__marker--destination {
+    width: clamp(34px, 3.333vw, 64px);
+    background-color: var(--primary);
+    color: var(--wht-1);
+    font-size: clamp(16px, 1.458vw, 28px);
+    font-weight: 500;
+    line-height: 1.1;
+    text-align: center;
+  }
+
+  .home-flight-route__unit {
+    font-size: clamp(9px, 0.625vw, 12px);
+  }
+
+  .home-flight-route__label {
+    position: absolute;
+    inset-block-start: calc(50% + 8px);
+    translate: -50%;
+    font-size: clamp(10px, 0.875vw, 16px);
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .home-flight-route__phone {
+    --phone-width: 23.54cqw;
+    --phone-slide: 0px;
+
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 9.58%;
+    width: var(--phone-width);
+    translate: 0 calc(-50% + var(--phone-slide));
+    border-radius: calc(var(--phone-width) * 0.126);
+    backdrop-filter: blur(4px) saturate(100%);
+    box-shadow: 16px 16px 0px 0px #A7B8F7;
+  }
+
+
+  .home-flight-route__phone img {
+    width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 767px) {
+    .home-flight-route__layout {
+      --mobile-map-width: min(190cqw, 120dvh);
+      --mobile-map-height: calc(var(--mobile-map-width) * 3 / 4);
+      --mobile-route-center: min(84dvh, 100dvh - 4rem);
+      --mobile-map-min-top: calc(100dvh - var(--mobile-map-height));
+      --mobile-map-top: max(
+        calc(var(--mobile-route-center) - var(--mobile-map-height) * var(--route-center-y)),
+        var(--mobile-map-min-top)
+      );
+      --mobile-phone-bottom: calc(
+        max(
+          calc(var(--mobile-route-center) - var(--mobile-map-height) * var(--mobile-phone-reference-y)),
+          var(--mobile-map-min-top)
+        ) + var(--mobile-map-height) * 0.23
+      );
+
+      height: var(--home-showcase-viewport-height);
+      aspect-ratio: auto;
+    }
+
+    .home-flight-route__map {
+      inset-block-start: var(--mobile-map-top);
+      inset-inline-start: 50%;
+      width: var(--mobile-map-width);
+      translate: calc(-100% * var(--route-center-x)) 0;
+    }
+
+    .home-flight-route__map-image {
+    mask-image: radial-gradient(circle at 50% 100%, #ffffff 80%, #ffffff00 100%);
+  }
+  
+
+    .home-flight-route__phone {
+      --phone-height: min(58dvh, var(--mobile-phone-bottom) - 6dvh);
+      --phone-width: min(62cqw, calc(var(--phone-height) * var(--phone-aspect-ratio)));
+
+      inset-block-start: var(--mobile-phone-bottom);
+      inset-inline-start: 50%;
+      translate: -50% calc(-100% + var(--phone-slide));
+    box-shadow: 12px 12px 0px 0px #A7B8F7;
+    }
+
+    .home-flight-route__line {
+      stroke-width: clamp(2px, min(0.72vw, 0.85dvh), 3.5px);
+    }
+
+    .home-flight-route__marker--origin {
+      width: clamp(13px, min(3.7vw, 3.8dvh), 19px);
+    }
+
+    .home-flight-route__marker--destination {
+      width: clamp(42px, min(12vw, 13dvh), 58px);
+      font-size: clamp(18px, min(5.5vw, 5.5dvh), 25px);
+    }
+
+    .home-flight-route__label {
+      font-size: clamp(11px, min(3.2vw, 3.4dvh), 15px);
+    }
+
+    .home-flight-route__marker--destination + .home-flight-route__label {
+      inline-size: 6em;
+      text-align: center;
+      text-wrap: balance;
+      white-space: normal;
+    }
+  }
+
+  :global([data-home-flight-scene-animated]) .home-showcase__stage {
+    --home-flight-route-progress: 0;
+  }
+
+  :global([data-home-flight-scene-animated]) .home-showcase:not([data-home-flight-route-visible]) .home-flight-route__overlay,
+  :global([data-home-flight-scene-animated]) .home-flight-route__point {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  :global([data-home-flight-scene-animated]) .home-flight-route__point {
+    transform: translateY(16px);
+  }
+</style>

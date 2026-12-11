@@ -1,0 +1,166 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import BackToTop from '../components/BackToTop.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteMessageForm from '../components/SiteMessageForm.astro';
+import 'material-symbols/outlined.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#E1E3FB" media="(max-width: 767px), (hover: none) and (pointer: coarse)" />
+    {description && <meta name="description" content={description} />}
+    <title>{title}｜华羽先翔</title>
+    <ClientRouter fallback="swap" />
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main-content">跳转到主要内容</a>
+    <SiteHeader />
+    <main id="main-content" tabindex="-1">
+      <div class="page-content"><slot /></div>
+      <SiteMessageForm />
+    </main>
+    <SiteFooter />
+    <BackToTop />
+    <div class="route-curtain" aria-hidden="true" transition:persist="route-curtain"></div>
+  </body>
+</html>
+
+<script>
+  import { initRouteTransition } from '../scripts/route-transition';
+  import { initMessageSectionScroll, initSiteScroll } from '../scripts/scroll-animations';
+
+  initRouteTransition();
+
+  let stopSiteScroll: (() => void) | undefined;
+  let stopMessageScroll: (() => void) | undefined;
+  let stopBrowserTheme: (() => void) | undefined;
+  document.addEventListener('astro:before-swap', () => {
+    stopMessageScroll?.();
+    stopBrowserTheme?.();
+  });
+  document.addEventListener('astro:page-load', () => {
+    stopSiteScroll?.();
+    const header = document.querySelector<HTMLElement>('[data-site-header]');
+    const backToTop = document.querySelector<HTMLElement>('[data-back-to-top]');
+    const messageSection = document.querySelector<HTMLElement>('[data-site-message]');
+    const footer = document.querySelector<HTMLElement>('[data-site-footer]');
+    const main = document.querySelector<HTMLElement>('#main-content');
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (header && backToTop) stopSiteScroll = initSiteScroll(header, backToTop);
+    stopMessageScroll = messageSection && footer ? initMessageSectionScroll(messageSection, footer) : undefined;
+    stopBrowserTheme = main && themeColor ? initBrowserTheme(main, themeColor) : undefined;
+  });
+
+  function initBrowserTheme(main: HTMLElement, themeColor: HTMLMetaElement) {
+    const root = document.documentElement;
+    const mobile = window.matchMedia(themeColor.media);
+    const colors = getComputedStyle(root);
+    const surface = colors.getPropertyValue('--surface').trim();
+    const footer = colors.getPropertyValue('--primary-container').trim();
+    let revealScrollY = 0;
+
+    function updateTheme() {
+      const footerVisible = mobile.matches && window.scrollY >= revealScrollY;
+      root.toggleAttribute('data-footer-theme', footerVisible);
+      const color = footerVisible ? footer : surface;
+      if (themeColor.content !== color) themeColor.content = color;
+    }
+
+    // The end of main determines when the sticky footer is actually uncovered.
+    function measureReveal() {
+      revealScrollY = main.getBoundingClientRect().bottom + window.scrollY - root.clientHeight;
+      updateTheme();
+    }
+
+    const observer = new ResizeObserver(measureReveal);
+    observer.observe(main);
+    window.addEventListener('scroll', updateTheme, { passive: true });
+    window.addEventListener('resize', measureReveal);
+    mobile.addEventListener('change', updateTheme);
+    measureReveal();
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', updateTheme);
+      window.removeEventListener('resize', measureReveal);
+      mobile.removeEventListener('change', updateTheme);
+    };
+  }
+</script>
+
+<style>
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .page-content {
+    background-color: var(--surface);
+  }
+
+  .route-curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 12;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+    background-color: var(--secondary);
+  }
+
+  .route-curtain::after {
+    position: absolute;
+    inset: 0;
+    background-color: var(--primary-container);
+    content: '';
+  }
+
+  :global(html[data-route-slide]) {
+    overflow-x: clip;
+  }
+
+  :global(html[data-route-slide] :is(.site-header, #main-content, .site-footer, .back-to-top, .menu-mask, #site-menu[open])) {
+    transform: translateX(var(--route-offset));
+  }
+
+  :global(html[data-route-slide] #site-menu[open]::backdrop) {
+    transform: translateX(var(--route-offset));
+  }
+
+  :global(html[data-route-slide='out']) .route-curtain {
+    visibility: visible;
+    transform: translateX(calc(var(--route-offset) - 100%));
+  }
+
+  :global(html[data-route-slide='out']) .route-curtain::after {
+    transform: translateX(calc(var(--route-primary-offset) - var(--route-offset)));
+  }
+
+  :global(html[data-route-slide='in']) .route-curtain {
+    visibility: visible;
+    transform: translateX(calc(var(--route-offset) + 100%));
+  }
+</style>

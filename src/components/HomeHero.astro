@@ -1,0 +1,487 @@
+---
+import { sitePages } from '../config/site-pages';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const homeVideo = `${base}/videos/home_vid.mp4`;
+const preferredBlurResolution: '4k' | '1080p' = '4k';
+const productPage = `${base}${sitePages.honghu.path}`;
+
+const highlights = [
+  {
+    icon: 'travel',
+    label: '机型亮点',
+    title: '兼顾载荷与续航',
+    description: '一体化全倾转飞行器构型，优化气动布局，兼顾载荷能力、续航表现与飞行稳定性，适配多元低空出行需求。',
+    linkText: '查看机型参数',
+  },
+  {
+    icon: 'mode_fan',
+    label: '设计特点',
+    title: '全倾转核心技术',
+    description: '自研全倾转动力方案，实现垂直起降与高速巡航平滑切换，多重冗余设计，保障飞行安全与运行效率。',
+    linkText: '了解技术优势',
+  },
+  {
+    icon: 'location_city',
+    label: '典型场景',
+    title: '多元低空应用',
+    description: '覆盖城市通勤、文旅观光、应急救援、空中接驳等多类场景，打造灵活可靠的低空交通载体。',
+    linkText: '查看应用场景',
+  },
+];
+---
+
+<section class="home-hero" data-home-hero aria-labelledby="home-hero-title">
+  <div class="home-hero__stage" data-home-hero-stage data-blur-resolution={preferredBlurResolution}>
+    <video class="home-hero__video" src={homeVideo} autoplay muted loop playsinline aria-hidden="true"></video>
+    <canvas class="home-hero__blur" data-home-hero-blur aria-hidden="true"></canvas>
+    <div class="home-hero__initial-scrim" aria-hidden="true"></div>
+    <div class="home-hero__scrim" aria-hidden="true"></div>
+    <div class="home-hero__scroll-cue" data-home-hero-scroll-cue>
+      <span class="home-hero__scroll-icon material-symbols-outlined" aria-hidden="true">arrow_downward</span>
+      <span class="home-hero__scroll-label">向下</span>
+      <span>探索未来出行新可能</span>
+    </div>
+  </div>
+
+  <div class="home-hero__content">
+    <div class="home-hero__content-inner" data-home-hero-content>
+      <div class="home-hero__intro">
+        <h1 id="home-hero-title" class="home-hero__title" data-home-hero-copy>鸿鹄系列 eVTOL</h1>
+        <p class="home-hero__description" data-home-hero-copy>下一代低空出行飞行器</p>
+        <a class="home-hero__entry" href={productPage} data-route-link data-home-hero-copy>
+          了解鸿鹄
+          <span class="home-hero__entry-icon material-symbols-outlined" aria-hidden="true">arrow_right_alt</span>
+        </a>
+      </div>
+
+      <div class="home-hero__highlights-window" data-home-hero-highlights-window>
+        <ul class="home-hero__highlights" aria-label="产品亮点">
+          {highlights.map(({ icon, label, title, description, linkText }) => (
+            <li class="hero-highlight" data-home-hero-highlight>
+              <div class="hero-highlight__content">
+                <div class="hero-highlight__label">
+                  <span class="hero-highlight__icon material-symbols-outlined" aria-hidden="true">{icon}</span>
+                  <span>{label}</span>
+                </div>
+                <h2>{title}</h2>
+                <p>{description}</p>
+              </div>
+              <a class="hero-highlight__link link-underline" href={productPage} data-route-link>{linkText}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initHomeHeroBlur } from '../scripts/home-hero-blur';
+  import { initHomeHeroScroll } from '../scripts/scroll-animations';
+
+  let stopHeroScroll: (() => void) | undefined;
+  let stopHeroBlur: (() => void) | undefined;
+
+  function setupHero() {
+    stopHeroScroll?.();
+    stopHeroBlur?.();
+    const hero = document.querySelector<HTMLElement>('[data-home-hero]');
+    stopHeroScroll = hero ? initHomeHeroScroll(hero) : undefined;
+    stopHeroBlur = hero ? initHomeHeroBlur(hero) : undefined;
+  }
+
+  setupHero();
+  document.addEventListener('astro:after-swap', setupHero);
+</script>
+
+<style>
+  .home-hero,
+  :global([data-home-intro]) {
+    --home-hero-exit-progress: 0;
+    --home-hero-max-bottom-radius: var(--section-exit-max-radius);
+    --home-hero-bottom-radius: calc(var(--home-hero-max-bottom-radius) * var(--home-hero-exit-progress));
+    --home-hero-blue-shadow-size: calc(100dvh * (1 - var(--home-hero-exit-progress)));
+  }
+
+  .home-hero {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: clip;
+    border-radius: 0 0 var(--home-hero-bottom-radius) var(--home-hero-bottom-radius);
+    background-color: var(--surface);
+    color: var(--wht-1);
+    box-shadow:
+      0 calc(32px * ( 1 - var(--home-hero-exit-progress))) 0 calc(64px * ( 1 - var(--home-hero-exit-progress))) #FFAB33,
+      0 var(--home-hero-blue-shadow-size) 0 var(--home-hero-blue-shadow-size) #4C6AEC;
+  }
+
+  .home-hero__stage,
+  .home-hero__content {
+    position: sticky;
+    top: 0;
+    grid-area: 1 / 1;
+    align-self: start;
+    min-height: max(100vh, var(--page-section-min-height));
+    min-height: max(100dvh, var(--page-section-min-height));
+  }
+
+  .home-hero__stage {
+    --home-hero-scrim-opacity: 1;
+  }
+
+  .home-hero__video,
+  .home-hero__initial-scrim,
+  .home-hero__scrim {
+    position: absolute;
+    inset: 0;
+  }
+
+  .home-hero__video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .home-hero__blur {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .home-hero__blur[data-rendering] {
+    visibility: visible;
+  }
+
+  .home-hero__initial-scrim,
+  .home-hero__scrim {
+    pointer-events: none;
+  }
+
+  .home-hero__initial-scrim {
+    background: linear-gradient(180deg, #00000059 0%, #00000000 20%, #00000000 60%, #00000059 100%);
+    opacity: calc(1 - var(--home-hero-scrim-opacity));
+  }
+
+  .home-hero__scrim {
+    background-color: rgba(0, 0, 0, 0.35);
+    opacity: var(--home-hero-scrim-opacity);
+  }
+
+  .home-hero__scroll-cue {
+    --scroll-cue-duration: 2.0s;
+
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: calc(48px + var(--safe-area-bottom) + max(0px, var(--page-section-min-height) - 100vh));
+    inset-block-end: calc(48px + var(--safe-area-bottom) + max(0px, var(--page-section-min-height) - 100dvh));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(1em * 12 / 22);
+    inline-size: 195px;
+    max-inline-size: calc(100% - 2rem);
+    margin-inline: auto;
+    color: var(--wht-1);
+    font-size: clamp(14px, calc(12px + 0.625vw), 22px);
+    font-weight: 200;
+    line-height: calc(28 / 22);
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .home-hero__scroll-icon {
+    font-size: calc(1em * 36 / 22);
+    line-height: calc(44 / 36);
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 36;
+  }
+
+  @keyframes home-hero-scroll-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(calc(1em / 3)); }
+  }
+
+  @keyframes home-hero-scroll-breathe {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.55; }
+  }
+
+  .home-hero__content {
+    --home-hero-content-gutter: max(clamp(1.25rem, 6.25vw, 7.5rem), var(--safe-area-inline));
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 1;
+    gap: clamp(1.5rem, 5dvh, 4rem);
+    min-width: 0;
+    padding-inline: var(--home-hero-content-gutter);
+    padding-block-start: max(
+      calc(var(--header-inset-top) + var(--header-height) + 1.5rem),
+      min(22.222dvh, 15rem)
+    );
+    padding-block-end: calc(clamp(1.5rem, 11.111dvh, 7.5rem) + var(--safe-area-bottom));
+  }
+
+  .home-hero__content-inner,
+  .home-hero__highlights-window {
+    display: contents;
+  }
+
+  .home-hero__intro {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+  }
+
+  .home-hero__title {
+    font-size: clamp(3rem, 4.5vw, 5rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.18px;
+  }
+
+  .home-hero__description {
+    color: var(--wht-2);
+    font-size: clamp(1.125rem, 1.25vw, 1.5rem);
+    line-height: 1.333;
+    opacity: 0.9;
+  }
+
+  .home-hero__entry {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 56px;
+    margin-block-start: 1.5rem;
+    padding-inline: 2rem 1.5rem;
+    overflow: hidden;
+    border-radius: 1000px;
+    background-color: var(--wht-1);
+    color: var(--blk-1);
+    font-size: clamp(1.0625rem, 1.146vw, 1.375rem);
+    font-weight: 400;
+    line-height: 1.2727;
+  }
+
+  .home-hero__entry::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--secondary);
+    transform: translateX(-100%);
+    pointer-events: none;
+    content: '';
+  }
+
+  .home-hero__entry:is(:hover, :focus-visible) {
+    color: var(--primary);
+  }
+
+  .home-hero__entry:is(:hover, :focus-visible)::before {
+    transform: translateX(0);
+  }
+
+  .home-hero__entry-icon {
+    font-size: 28px;
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 28;
+  }
+
+  .home-hero__highlights {
+    --highlight-gap: clamp(2rem, 4.1667vw, 5rem);
+
+    display: flex;
+    gap: var(--highlight-gap);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .hero-highlight {
+    position: relative;
+    display: grid;
+    flex: 1 1 0;
+    align-content: start;
+    justify-items: start;
+    gap: clamp(1.25rem, 2vw, 2rem);
+    min-width: 0;
+  }
+
+  .hero-highlight + .hero-highlight::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--highlight-gap) / -2);
+    width: 1px;
+    background: linear-gradient(180deg, transparent, var(--wht-3), transparent);
+    content: '';
+  }
+
+  .hero-highlight__content {
+    display: grid;
+    gap: 12px;
+  }
+
+  .hero-highlight__label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.55);
+    font-weight: 500;
+  }
+
+  .hero-highlight__icon {
+    font-size: clamp(2rem, 2.709vw, 3.25rem);
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 48;
+  }
+
+  .hero-highlight h2 {
+    font-size: clamp(1.5rem, 1.667vw, 2rem);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .hero-highlight p {
+    color: var(--wht-2);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .hero-highlight__link {
+    padding-block-end: 1px;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 767px) {
+    .home-hero,
+    :global([data-home-intro]) {
+      --home-hero-max-bottom-radius: 80px;
+    }
+
+    .home-hero__content {
+      position: relative;
+      padding-block-end: 3rem;
+    }
+
+    .home-hero__highlights {
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .hero-highlight {
+      flex: none;
+      margin-bottom: 32px;
+    }
+
+    .hero-highlight + .hero-highlight::before {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-hero__scroll-cue {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .home-hero__scroll-icon {
+      animation:
+        home-hero-scroll-bob var(--scroll-cue-duration) ease-in-out infinite,
+        home-hero-scroll-breathe var(--scroll-cue-duration) ease-in-out infinite;
+    }
+
+    .home-hero__scroll-label {
+      animation: home-hero-scroll-breathe var(--scroll-cue-duration) ease-in-out infinite;
+    }
+
+    .home-hero__entry {
+      transition: color 360ms ease-in;
+    }
+
+    .home-hero__entry::before,
+    .home-hero__entry-icon {
+      transition: transform var(--scroll-control-duration) ease-in;
+    }
+
+    .home-hero__entry:is(:hover, :focus-visible) .home-hero__entry-icon {
+      transform: translateX(8px);
+    }
+
+    .home-hero__entry:is(:hover, :focus-visible),
+    .home-hero__entry:is(:hover, :focus-visible)::before,
+    .home-hero__entry:is(:hover, :focus-visible) .home-hero__entry-icon {
+      transition-timing-function: ease-out;
+    }
+
+    .home-hero__stage {
+      --home-hero-scrim-opacity: 0;
+    }
+
+    .home-hero::after {
+      grid-area: 1 / 1;
+      height: calc(max(100vh, var(--page-section-min-height)) + 700vh);
+      height: calc(max(100dvh, var(--page-section-min-height)) + 700dvh);
+      pointer-events: none;
+      content: '';
+    }
+  }
+
+  @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+    .home-hero::after {
+      content: none;
+    }
+
+    .home-hero[data-home-hero-mobile-scroll] {
+      --mobile-hero-exit-hold: 0.1;
+    }
+
+    .home-hero[data-home-hero-mobile-scroll]::after {
+      height: calc(600vh + 500vh * var(--mobile-hero-exit-hold));
+      height: calc(600dvh + 500dvh * var(--mobile-hero-exit-hold));
+      content: '';
+    }
+
+    [data-home-hero-mobile-scroll] .home-hero__content {
+      position: sticky;
+      height: 100vh;
+      height: 100dvh;
+      padding: 0;
+      overflow: clip;
+    }
+
+    [data-home-hero-mobile-scroll] .home-hero__content-inner {
+      position: relative;
+      display: block;
+      flex: none;
+      height: 100%;
+      padding-inline: var(--home-hero-content-gutter);
+      padding-block-start: max(calc(var(--header-inset-top) + var(--header-height) + 1rem), 100dvh / 3);
+    }
+
+    [data-home-hero-mobile-scroll] .home-hero__highlights-window {
+      position: absolute;
+      inset-inline: var(--home-hero-content-gutter);
+      inset-block: 0 calc(min(3rem, 8dvh) + var(--safe-area-bottom));
+      display: block;
+      overflow: clip;
+    }
+
+    [data-home-hero-mobile-scroll] .home-hero__highlights {
+      position: relative;
+    }
+
+    [data-home-hero-mobile-scroll] .home-hero__title {
+      font-size: clamp(2.25rem, 8vw, 3rem);
+    }
+  }
+</style>

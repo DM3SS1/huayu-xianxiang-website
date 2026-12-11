@@ -1,0 +1,15 @@
+---
+import ViewportSection from '../components/ViewportSection.astro';
+import { sitePages } from '../config/site-pages';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const { title } = sitePages.honghu;
+---
+
+<BaseLayout title={title}>
+  <ViewportSection title={title} />
+  <ViewportSection />
+  <ViewportSection />
+  <ViewportSection />
+  <ViewportSection />
+</BaseLayout>

@@ -1,0 +1,30 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title } = Astro.props;
+---
+
+<section class="viewport-section">
+  {title && <h1 class="shell viewport-section__title">{title}</h1>}
+  <slot />
+</section>
+
+<style>
+  .viewport-section {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: var(--page-section-min-height);
+    background-color: var(--surface);
+  }
+
+  .viewport-section__title {
+    padding-block: clamp(3.5rem, 12svh, 8rem);
+    padding-block-start: calc(var(--header-inset-top) + var(--header-height) + clamp(3.5rem, 12svh, 8rem));
+    text-align: center;
+    font-size: clamp(2rem, 6vw, 4.5rem);
+    line-height: 1.2;
+  }
+</style>

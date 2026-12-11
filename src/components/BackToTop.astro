@@ -1,0 +1,77 @@
+<a class="back-to-top" href="#top" aria-label="返回顶部" data-back-to-top inert>
+  <span class="back-to-top__icon material-symbols-outlined" aria-hidden="true">arrow_upward</span>
+</a>
+
+<style>
+  .back-to-top {
+    --back-to-top-inset: calc(40px + var(--safe-area-bottom));
+    --back-to-top-scale: 1;
+
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: var(--back-to-top-inset);
+    z-index: 9;
+    display: grid;
+    place-items: center;
+    width: calc(64px * var(--back-to-top-scale));
+    height: calc(64px * var(--back-to-top-scale));
+    margin-inline: auto;
+    overflow: hidden;
+    border-radius: calc(16px * var(--back-to-top-scale));
+    background-color: var(--surface);
+    color: var(--wht-1);
+    translate: 0 0;
+    background-color: color-mix(in srgb, var(--primary) 75%, transparent);
+    backdrop-filter: blur(8px) saturate(100%);
+    border: 1px solid var(--wht-4);
+  }
+
+  .back-to-top[inert] {
+    visibility: hidden;
+    translate: 0 calc(100% + var(--back-to-top-inset));
+    transition-timing-function: ease-in;
+  }
+
+  .back-to-top::before {
+    position: absolute;
+    inset: 0;
+    background-color: var(--secondary);
+    transform: translateY(100%);
+    pointer-events: none;
+    content: '';
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .back-to-top {
+      transition:
+        translate var(--scroll-control-duration) ease-out,
+        visibility var(--scroll-control-duration) ease-out;
+    }
+
+    .back-to-top::before {
+      transition: transform var(--scroll-control-duration) ease-in;
+    }
+  }
+
+  .back-to-top:hover {
+    color: var(--primary);
+  }
+
+  .back-to-top:hover::before {
+    transform: translateY(0);
+    transition-timing-function: ease-out;
+  }
+
+  .back-to-top__icon {
+    z-index: 1;
+    font-size: calc(45px * var(--back-to-top-scale));
+    line-height: calc(52px * var(--back-to-top-scale));
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' calc(45 * var(--back-to-top-scale));
+  }
+
+  @media (max-width: 767px) {
+    .back-to-top {
+      --back-to-top-scale: 0.75;
+    }
+  }
+</style>

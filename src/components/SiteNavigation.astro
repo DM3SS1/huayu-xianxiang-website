@@ -1,0 +1,400 @@
+---
+import { sitePages } from "../config/site-pages";
+import SiteHeaderBrand from "./SiteHeaderBrand.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const currentPath = Astro.url.pathname.replace(/\/$/, "");
+---
+
+<button
+  class="menu-toggle menu-toggle--open"
+  id="site-menu-button"
+  type="button"
+  aria-label="打开菜单"
+  aria-haspopup="dialog"
+  aria-controls="site-menu"
+  aria-expanded="false"
+>
+  <span class="menu-toggle__icon" aria-hidden="true"><span class="menu-toggle__line"></span></span>
+</button>
+<dialog class="site-menu" id="site-menu" aria-label="网站菜单">
+  <div class="site-menu__panel">
+    <header class="site-menu__header">
+      <SiteHeaderBrand />
+    </header>
+    <nav aria-label="主导航">
+      <ul>
+        {Object.values(sitePages).map(({ path, title }) => {
+          const href = `${base}${path}`;
+          const isCurrent = href.replace(/\/$/, "") === currentPath;
+
+          return (
+            <li>
+              <a
+                href={href}
+                aria-current={isCurrent ? "page" : undefined}
+                data-route-link
+              >
+                {title}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  </div>
+  <form method="dialog">
+    <button class="menu-toggle menu-toggle--close" type="submit" aria-label="关闭菜单" autofocus>
+      <span class="menu-toggle__icon" aria-hidden="true"><span class="menu-toggle__line"></span></span>
+    </button>
+  </form>
+</dialog>
+<div class="menu-mask" aria-hidden="true"></div>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const button =
+      document.querySelector<HTMLButtonElement>("#site-menu-button");
+    const menu = document.querySelector<HTMLDialogElement>("#site-menu");
+    if (!button || !menu) return;
+
+    // Keep the fixed mask outside the header's backdrop-filter containing block.
+    const mask = document.querySelector<HTMLElement>(".menu-mask");
+    if (mask) document.body.append(mask);
+
+    button.addEventListener("click", () => {
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      menu.style.setProperty("--page-scrollbar-width", `${scrollbarWidth}px`);
+      menu.showModal();
+      button.setAttribute("aria-expanded", "true");
+    });
+
+    menu.addEventListener("close", () => {
+      button.setAttribute("aria-expanded", "false");
+    });
+
+    menu.addEventListener("click", (event) => {
+      const target = event.target;
+      if (event.defaultPrevented) return;
+
+      if (target === menu) {
+        menu.close();
+        return;
+      }
+
+      const currentLink =
+        target instanceof Element &&
+        target.closest('nav a[aria-current="page"]');
+      if (
+        currentLink &&
+        event.button === 0 &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey
+      ) {
+        event.preventDefault();
+        menu.close();
+      } else if (target instanceof Element && target.closest('.site-menu__header a[href="#top"]')) {
+        menu.close();
+      }
+    });
+
+    menu.addEventListener("cancel", (event) => {
+      if (document.documentElement.hasAttribute("data-route-slide"))
+        event.preventDefault();
+    });
+  });
+</script>
+
+<style>
+  :global(html:has(#site-menu[open])) {
+    overflow: hidden;
+  }
+
+  .menu-toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--header-logo-height);
+    height: var(--header-logo-height);
+    padding: 0;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--wht-1);
+    cursor: pointer;
+  }
+
+  .menu-toggle:hover {
+    /* background: var(--wht-4); */
+  }
+
+  .menu-toggle__icon {
+    --menu-line-spacing: 0.2em;
+    --menu-line-offset: var(--menu-line-spacing);
+    --menu-line-angle: 0deg;
+    --menu-middle-scale: 1;
+
+    position: relative;
+    width: 0.8em;
+    height: 0.075em;
+    font-size: calc(var(--header-logo-height) * 45 / 56);
+  }
+
+  .menu-toggle__icon::before,
+  .menu-toggle__icon::after,
+  .menu-toggle__line {
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    content: "";
+  }
+
+  .menu-toggle__icon::before {
+    transform: translateY(calc(-1 * var(--menu-line-offset))) rotate(var(--menu-line-angle));
+  }
+
+  .menu-toggle__icon::after {
+    transform: translateY(var(--menu-line-offset)) rotate(calc(-1 * var(--menu-line-angle)));
+  }
+
+  .menu-toggle__line {
+    transform: scaleX(var(--menu-middle-scale));
+    opacity: var(--menu-middle-scale);
+  }
+
+  .menu-toggle--open:has(+ .site-menu[open]) {
+    opacity: 0;
+    transition: none;
+  }
+
+  .menu-toggle--close {
+    position: absolute;
+    inset-block-start: calc(var(--header-inset-top) + (var(--header-height) - var(--header-logo-height)) / 2);
+    inset-inline-end: calc(var(--header-inset) + var(--safe-area-right) + var(--header-padding-inline) + var(--page-scrollbar-width, 0px));
+  }
+
+  .site-menu[open] .menu-toggle__icon {
+    --menu-line-offset: 0px;
+    --menu-line-angle: 45deg;
+    --menu-middle-scale: 0;
+  }
+
+  .site-menu {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    overflow: clip;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .site-menu[open] {
+    pointer-events: auto;
+  }
+
+  .site-menu::backdrop {
+    background: transparent;
+  }
+
+  .menu-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 11;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    isolation: isolate; /* 隔离混合模式，不向外污染 */
+    backdrop-filter: blur(24px) saturate(100%);
+  mix-blend-mode: hard-light;
+  }
+
+/* 菜单打开时显示遮罩 */
+:global(html:has(#site-menu[open])) .menu-mask {
+  opacity: 1;
+}
+
+/* 第一层：遮罩底色，独立混合模式 */
+.menu-mask::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+    background: linear-gradient(
+      180deg,
+      #ffbf33bf 0%,
+      #ffab3359 60%,
+      #3252df37 100%
+    );
+}
+
+/* 第二层：胶片噪点，独立混合模式 */
+.menu-mask::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 384px 384px;
+  opacity: 0.65;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* 菜单层级高于遮罩 */
+.site-menu {
+  z-index: 101;
+}
+
+  .site-menu__panel {
+    width: min(800px, calc( 100% - 16px));
+    height: 100%;
+    margin-inline-start: auto;
+    padding-block: var(--header-inset-top) calc(2rem + var(--safe-area-bottom));
+    padding-inline: calc(var(--header-inset) + var(--safe-area-left))
+      calc(var(--header-inset) + var(--safe-area-right) + var(--page-scrollbar-width, 0px));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-inline-start: 1px solid var(--blk-4);
+    border-radius: 40px 0 0 40px;
+    background: var(--primary-container);
+    color: var(--blk-1);
+    box-shadow: -16px 0 0 #263590;
+  }
+
+  @media (max-width: 767px) {
+    .site-menu__panel {
+      border-radius: 0;
+    }
+  }
+
+  .site-menu__header {
+    display: flex;
+    align-items: center;
+    min-height: var(--header-height);
+    padding-inline: var(--header-padding-inline) calc(var(--header-padding-inline) + var(--header-logo-height));
+    border-radius: var(--header-radius);
+  }
+
+  nav ul {
+    padding: 0px 32px;
+    list-style: none;
+    margin-top: 80px;
+  }
+
+  nav a {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    color: var(--wht-2);
+    margin: 24px 0px;
+    font-size: clamp(1.5rem, 1rem + 2.25vw, 2.8125rem);
+    line-height: calc(52 / 45);
+  }
+
+  nav a:hover {
+    color: var(--wht-1);
+  }
+  nav a[aria-current="page"] {
+    color: var(--secondary);
+  }
+
+  nav a[aria-current="page"] {
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-toggle--open {
+      transition: opacity var(--scroll-control-duration) step-end;
+    }
+
+    .menu-toggle--close .menu-toggle__icon::before,
+    .menu-toggle--close .menu-toggle__icon::after,
+    .menu-toggle--close .menu-toggle__line {
+      transition:
+        transform var(--scroll-control-duration) ease-in,
+        opacity var(--scroll-control-duration) ease-in;
+    }
+
+    .site-menu {
+      transition:
+        display var(--scroll-control-duration) allow-discrete,
+        overlay var(--scroll-control-duration) allow-discrete;
+    }
+
+    .site-menu__panel {
+      translate: calc(100% + 16px) 0;
+      transition: translate var(--scroll-control-duration) ease-in;
+    }
+
+    .site-menu[open] .site-menu__panel {
+      translate: 0 0;
+      transition-timing-function: ease-out;
+    }
+
+    .site-menu__header :global(.site-header__brand) {
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        opacity var(--scroll-control-duration) ease-in,
+        visibility var(--scroll-control-duration);
+    }
+
+    .site-menu[open] .site-menu__header :global(.site-header__brand) {
+      opacity: 1;
+      visibility: visible;
+      transition-delay: var(--scroll-control-duration);
+      transition-timing-function: ease-out;
+    }
+
+    .site-menu[open] .menu-toggle__icon::before,
+    .site-menu[open] .menu-toggle__icon::after,
+    .site-menu[open] .menu-toggle__line {
+      transition-timing-function: ease-out;
+    }
+
+    .site-menu::backdrop {
+      transition:
+        opacity 240ms ease-in,
+        display 240ms allow-discrete,
+        overlay 240ms allow-discrete;
+    }
+
+    .site-menu[open]::backdrop {
+      transition-timing-function: ease-out;
+    }
+
+    @starting-style {
+      .site-menu[open] .site-menu__panel {
+        translate: calc(100% + 16px) 0;
+      }
+
+      .site-menu[open] .site-menu__header :global(.site-header__brand) {
+        opacity: 0;
+        visibility: hidden;
+      }
+
+      .site-menu[open] .menu-toggle__icon::before {
+        transform: translateY(calc(-1 * var(--menu-line-spacing))) rotate(0deg);
+      }
+
+      .site-menu[open] .menu-toggle__icon::after {
+        transform: translateY(var(--menu-line-spacing)) rotate(0deg);
+      }
+
+      .site-menu[open] .menu-toggle__line {
+        transform: scaleX(1);
+        opacity: 1;
+      }
+
+      .site-menu[open]::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+</style>

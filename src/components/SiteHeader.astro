@@ -1,0 +1,61 @@
+---
+import SiteHeaderBrand from './SiteHeaderBrand.astro';
+import SiteNavigation from './SiteNavigation.astro';
+---
+
+<header class="site-header" data-site-header>
+  <div class="site-header__inner">
+    <SiteHeaderBrand />
+    <SiteNavigation />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    --header-logo-height: calc(var(--header-height) * 56 / 88);
+    --header-padding-inline: 16px;
+    --header-radius: 16px;
+    --header-blur: 8px;
+
+    position: fixed;
+    inset: var(--header-inset-top) calc(var(--header-inset) + var(--safe-area-right)) auto
+      calc(var(--header-inset) + var(--safe-area-left));
+    z-index: 10;
+    background-color: transparent;
+    border-radius: var(--header-radius);
+  }
+
+  .site-header[data-scroll-floating] {
+    background-color: color-mix(in srgb, var(--primary) 75%, transparent);
+    backdrop-filter: blur(var(--header-blur)) saturate(100%);
+    transition-timing-function: ease-out;
+    border: 1px solid var(--wht-4);
+  }
+
+  .site-header[data-scroll-hidden]:not(:has(:focus-visible, dialog[open])) {
+    translate: 0 calc(-100% - var(--header-inset-top));
+    transition-timing-function: ease-in;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header {
+      transition:
+        translate var(--scroll-control-duration) ease-out,
+        background-color var(--scroll-control-duration) ease-in;
+    }
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--header-height);
+    padding-inline: var(--header-padding-inline);
+  }
+
+  @media (max-width: 767px) {
+    .site-header {
+      --header-padding-inline: 12px;
+    }
+  }
+</style>
