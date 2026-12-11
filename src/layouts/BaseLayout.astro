@@ -48,6 +48,8 @@ const { title, description } = Astro.props;
   let stopMessageScroll: (() => void) | undefined;
   let stopBrowserTheme: (() => void) | undefined;
   document.addEventListener('astro:before-swap', () => {
+    stopSiteScroll?.();
+    stopSiteScroll = undefined;
     stopMessageScroll?.();
     stopBrowserTheme?.();
   });
@@ -119,6 +121,27 @@ const { title, description } = Astro.props;
 
   .page-content {
     background-color: var(--surface);
+  }
+
+  :global(html[data-footer-bounce]) {
+    background-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  /* Preserve the scroll range when a tall footer's content moves upward. */
+  :global(html[data-footer-bounce]) body::after {
+    position: absolute;
+    inset-block-start: calc(var(--footer-bounce-page-height) - 1px);
+    inset-inline-start: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow-anchor: none;
+    pointer-events: none;
+    content: '';
+  }
+
+  :global(html[data-footer-bounce]:not([data-route-slide]) :is(.site-header, #main-content, .site-footer, .back-to-top)) {
+    transform: translateY(var(--footer-bounce-offset, 0px));
   }
 
   .route-curtain {

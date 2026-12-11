@@ -151,7 +151,7 @@ const contactGroups = [
     content: "";
     position: absolute;
     top: -160px;
-    height: 160px;
+    height: 162px;
     width: 100%;
     left: 0px;
     background: var(--primary-container);
@@ -166,6 +166,8 @@ const contactGroups = [
 
   .site-footer__inner {
     --footer-band-height: clamp(1.25rem, 2.084vw, 2.5rem);
+    --footer-band-color: #263590;
+    position: relative;
     display: grid;
     grid-template-areas:
       'company nav products contact'
@@ -179,7 +181,19 @@ const contactGroups = [
       calc(var(--footer-band-height) + clamp(1.5rem, 2.5vw, 3rem) + var(--safe-area-bottom));
     padding-inline: max(clamp(1.25rem, 3vw, 3.5rem), var(--safe-area-inline));
     background-color: inherit;
-    box-shadow: inset 0 calc(-1 * var(--footer-band-height)) #263590;
+    box-shadow: 0 88px 0 var(--footer-band-color), 0 128px 0 #FFAB33;
+  }
+
+  .site-footer__inner::after {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: var(--footer-band-height);
+    background-color: var(--footer-band-color);
+    /* Overlap the outer shadow without adding scrollable height. */
+    filter: drop-shadow(0 2px 0 var(--footer-band-color));
+    pointer-events: none;
+    content: '';
   }
 
   .site-footer__company {

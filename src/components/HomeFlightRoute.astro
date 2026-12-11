@@ -120,13 +120,14 @@ const pointPosition = ({ x, y }: typeof origin) =>
     mask-image: radial-gradient(circle at 100% 50%, #ffffff 80%, #ffffff00 100%);
   }
 
-    .home-flight-route__map::after {
-      content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, #e1e3fb 7%, #e1e3fb00 17%, #e1e3fb00 80%, #e1e3fb 90%);
-  opacity: 1;
-  pointer-events: none;
+  .home-flight-route__map::after {
+    --map-edge-color: var(--home-flight-background, var(--surface));
+
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, var(--map-edge-color) 7%, transparent 17% 80%, var(--map-edge-color) 90%);
+    pointer-events: none;
+    content: '';
   }
 
   .home-flight-route__line {

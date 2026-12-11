@@ -3,6 +3,11 @@ node_modules/
 .netlify/
 dist/
 
+# Original full-tilt renders. The site serves the transparent WebP frames.
+/public/videos/VTOL/*.png
+/public/videos/Trans/*.png
+/public/videos/FW/*.png
+
 .env
 .env.*
 !.env.example

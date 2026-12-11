@@ -3,6 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 export function initSiteScroll(header: HTMLElement, backToTop: HTMLElement) {
   let previousScroll = window.scrollY;
+  const stopFooterBounce = initFooterBounce();
 
   function updateScroll() {
     const scroll = window.scrollY;
@@ -17,7 +18,94 @@ export function initSiteScroll(header: HTMLElement, backToTop: HTMLElement) {
   }
 
   window.addEventListener('scroll', updateScroll, { passive: true });
-  return () => window.removeEventListener('scroll', updateScroll);
+  return () => {
+    window.removeEventListener('scroll', updateScroll);
+    stopFooterBounce();
+  };
+}
+
+function initFooterBounce() {
+  const desktop = gsap.matchMedia();
+
+  desktop.add('(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+    const root = document.documentElement;
+    const events = new AbortController();
+    const bounce = { distance: 0 };
+    const initialDistance = 64;
+    const maxDistance = 128;
+    let target = 0;
+    let returnTimer: number | undefined;
+    let tween: gsap.core.Tween | undefined;
+
+    function paint() {
+      root.style.setProperty('--footer-bounce-offset', `${-bounce.distance}px`);
+    }
+
+    function reset() {
+      window.clearTimeout(returnTimer);
+      returnTimer = undefined;
+      tween?.kill();
+      target = bounce.distance = 0;
+      root.removeAttribute('data-footer-bounce');
+      root.style.removeProperty('--footer-bounce-offset');
+      root.style.removeProperty('--footer-bounce-page-height');
+    }
+
+    function isAtBottom() {
+      const scroller = document.scrollingElement;
+      if (!scroller) return false;
+      const end = scroller.scrollHeight - scroller.clientHeight;
+      return end > 0 && scroller.scrollTop >= end - 1;
+    }
+
+    function release() {
+      returnTimer = undefined;
+      tween?.kill();
+      tween = gsap.to(bounce, { distance: 0, duration: 0.52, ease: 'power3.out', onUpdate: paint, onComplete: reset });
+    }
+
+    function handleWheel(event: WheelEvent) {
+      if (event.defaultPrevented || event.ctrlKey || event.shiftKey) return;
+      const { deltaMode, deltaX, deltaY } = event;
+      if (deltaY <= Math.abs(deltaX) || !isAtBottom()) return;
+      if (root.hasAttribute('data-route-slide') || document.querySelector('dialog[open]')) return;
+      if (event.target instanceof Element && event.target.closest('textarea')) return;
+
+      if (event.cancelable) event.preventDefault();
+      const unit = deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+      const pixels = deltaY * (deltaMode === WheelEvent.DOM_DELTA_PAGE ? root.clientHeight : unit);
+      if (bounce.distance === 0) {
+        target = initialDistance;
+      } else {
+        const currentTarget = returnTimer === undefined ? Math.max(initialDistance, bounce.distance) : target;
+        const remaining = (maxDistance - currentTarget) * Math.exp(-pixels / 170);
+        target = remaining < 0.25 ? maxDistance : maxDistance - remaining;
+      }
+
+      if (!root.hasAttribute('data-footer-bounce')) {
+        root.style.setProperty('--footer-bounce-page-height', `${root.scrollHeight}px`);
+        root.setAttribute('data-footer-bounce', '');
+      }
+      tween?.kill();
+      tween = gsap.to(bounce, { distance: target, duration: 0.14, ease: 'power2.out', onUpdate: paint });
+      window.clearTimeout(returnTimer);
+      returnTimer = window.setTimeout(release, 150);
+    }
+
+    window.addEventListener('wheel', handleWheel, { passive: false, signal: events.signal });
+    window.addEventListener('scroll', () => {
+      if (root.hasAttribute('data-footer-bounce') && !isAtBottom()) reset();
+    }, { passive: true, signal: events.signal });
+    window.addEventListener('resize', reset, { signal: events.signal });
+    document.addEventListener('astro:before-preparation', reset, { signal: events.signal });
+
+    return () => {
+      events.abort();
+      reset();
+    };
+  });
+
+  return () => desktop.revert();
 }
 
 export function initMessageSectionScroll(section: HTMLElement, footer: HTMLElement) {

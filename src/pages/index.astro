@@ -1,6 +1,7 @@
 ---
 import HomeHero from '../components/HomeHero.astro';
 import HomeFlightRoute from '../components/HomeFlightRoute.astro';
+import HomeFullTilt from '../components/HomeFullTilt.astro';
 import ViewportSection from '../components/ViewportSection.astro';
 import { homeFlightRoutes } from '../config/home-flight-routes';
 import { sitePages } from '../config/site-pages';
@@ -20,27 +21,37 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
     ))}
   </section>
-  <section class="home-flight-scene" data-home-flight-scene aria-label="航线预览">
-    <div class="home-flight-scene__stage" data-home-flight-scene-stage>
-      {homeFlightRoutes.map((flightRoute) => <HomeFlightRoute flightRoute={flightRoute} />)}
-      <div
-        class="home-flight-scene__progress"
-        data-home-flight-progress
-        role="progressbar"
-        aria-label="航线预览滚动进度"
-        aria-valuenow="0"
-      ></div>
-    </div>
-  </section>
-  <ViewportSection />
+  <div class="home-flight-scenes" data-home-flight-scenes>
+    <section class="home-flight-scene" data-home-flight-scene aria-label="航线预览">
+      <div class="home-flight-scene__stage" data-home-flight-scene-stage>
+        {homeFlightRoutes.map((flightRoute) => <HomeFlightRoute flightRoute={flightRoute} />)}
+        <div
+          class="home-flight-scene__progress"
+          data-home-flight-progress
+          role="progressbar"
+          aria-label="航线预览滚动进度"
+          aria-valuenow="0"
+        ></div>
+      </div>
+    </section>
+    <HomeFullTilt />
+  </div>
   <ViewportSection />
 </BaseLayout>
 
 <style>
+  .home-flight-scenes {
+    --home-flight-background: color-mix(
+      in srgb,
+      var(--surface),
+      var(--primary-container) calc(var(--home-flight-background-progress, 0) * 100%)
+    );
+
+    background-color: var(--home-flight-background);
+  }
+
   .home-flight-scene {
     --home-showcase-viewport-height: max(100dvh, var(--page-section-min-height));
-
-    background-color: var(--surface);
   }
 
   .home-flight-scene[data-home-flight-scene-ready]::after {
